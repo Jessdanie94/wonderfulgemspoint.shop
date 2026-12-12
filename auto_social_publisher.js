@@ -1,3 +1,8 @@
+function toInstagramJpegUrl(u) {
+  if (!u || /\.jpe?g(\?.*)?$/i.test(u)) return u;
+  return "https://wsrv.nl/?url=" + encodeURIComponent(u.replace(/^https?:\/\//i, "")) + "&output=jpg&q=90";
+}
+
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -187,7 +192,7 @@ async function publishToInstagram(product, caption) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      image_url: product.imageUrl,
+      image_url: toInstagramJpegUrl(product.imageUrl),
       caption: `${caption}\n\nLink in bio: ${product.link}`,
       access_token: META_ACCESS_TOKEN,
     }),
