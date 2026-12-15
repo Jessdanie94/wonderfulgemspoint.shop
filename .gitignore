@@ -10,23 +10,18 @@ node_modules
 /prisma/dev.sqlite
 /prisma/dev.sqlite-journal
 database.sqlite
-
 .env
 .env.*
-
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
-
 /extensions/*/dist
-
 # Ignore shopify files created during app dev
 .shopify/*
 .shopify.lock
-
 /artifacts
-
 # Private financial ledgers
 2026_cra_ledger.csv
 data/cra_ledger.csv
 data/
+*.env
