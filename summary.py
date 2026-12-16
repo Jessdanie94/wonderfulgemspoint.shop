@@ -27,13 +27,15 @@ if "--daily" in sys.argv:
     print("=== DAILY CAMPAIGN BREAKDOWN ===")
     for r in sorted(rows, key=lambda x: (x.get("date_start", ""), x.get("campaign_name", ""))):
         dt = r.get("date_start", "N/A")
-        name = r.get("campaign_name", "Unknown")[:20]
+        name = r.get("campaign_name", "Unknown")[:18]
         spend = float(r.get("spend", 0))
         clicks = int(r.get("clicks", 0))
         atc = get_action(r, ATC_TYPES)
         purch = get_action(r, PURCHASE_TYPES)
         roas = get_roas(r)
-        print(f"{dt} | {name:20} | ${spend:6.2f} | {clicks:3d} clk | {atc:2d} ATC | {purch:2d} Buy | ROAS {roas:4.2f}x")
+        cpa = f"${spend / purch:5.2f}" if purch else "  N/A "
+        cvr = (purch / clicks * 100) if clicks else 0.0
+        print(f"{dt} | {name:18} | ${spend:6.2f} | {clicks:3d} clk | {atc:2d} ATC | {purch:2d} Buy | CPA {cpa} | CVR {cvr:4.1f}% | ROAS {roas:4.2f}x")
     raise SystemExit(0)
 
 by_camp = {}
@@ -54,6 +56,8 @@ print("=== 7-DAY CAMPAIGN SUMMARY ===")
 for name, m in by_camp.items():
     cpc = (m["spend"] / m["clicks"]) if m["clicks"] else 0.0
     ctr = (m["clicks"] / m["impr"] * 100) if m["impr"] else 0.0
+    cpa = f"${m['spend'] / m['purch']:.2f}" if m["purch"] else "N/A"
+    cvr = (m["purch"] / m["clicks"] * 100) if m["clicks"] else 0.0
     tot_roas = (m["rev"] / m["spend"]) if m["spend"] else 0.0
     alert = " [HIGH FREQ >3.0]" if m["freq"] > 3.0 else ""
-    print(f"- {name[:28]}: ${m['spend']:.2f} | {m['clicks']} clk | CPC ${cpc:.2f} | CTR {ctr:.2f}% | {m['atc']} ATC | {m['purch']} Buy | ROAS {tot_roas:.2f}x{alert}")
+    print(f"- {name[:24]}: ${m['spend']:.2f} | {m['clicks']} clk | CPC ${cpc:.2f} | CTR {ctr:.2f}% | {m['atc']} ATC | {m['purch']} Buy | CPA {cpa} | CVR {cvr:.1f}% | ROAS {tot_roas:.2f}x{alert}")
