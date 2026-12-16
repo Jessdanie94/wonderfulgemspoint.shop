@@ -91,6 +91,11 @@ def _sync_insights():
         if "=" in line and not line.lstrip().startswith("#"):
             k, v = line.strip().split("=", 1)
             os.environ.setdefault(k, v.strip("\"\x27"))
+    if not os.getenv("META_ACCESS_TOKEN") and os.path.exists(".env"):
+        for line in open(".env"):
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.strip().split("=", 1)
+                os.environ.setdefault(k, v.strip("\"\x27"))
     token = os.getenv("META_ACCESS_TOKEN")
     ad_id = os.getenv("META_AD_ACCOUNT_ID")
     if not token or not ad_id:
