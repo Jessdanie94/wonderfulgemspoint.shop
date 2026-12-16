@@ -25,3 +25,6 @@ pnpm-lock.yaml
 data/cra_ledger.csv
 data/
 *.env
+meta_sync.log
+__pycache__/
+*.py[cod]
