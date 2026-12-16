@@ -1,19 +1,75 @@
+import json
+import logging
+import sys
+import time
+from datetime import datetime, timezone
 import requests
-from config import META_ACCESS_TOKEN, META_API_VERSION, META_AD_ACCOUNT_ID
+from config import load_config
 
-BASE_URL = f"https://graph.facebook.com/{META_API_VERSION}"
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%dT%H:%M:%SZ",
+)
 
-def fetch_campaigns():
-    if not META_ACCESS_TOKEN or not META_AD_ACCOUNT_ID:
-        raise ValueError("Missing META_ACCESS_TOKEN or META_AD_ACCOUNT_ID")
-    url = f"{BASE_URL}/{META_AD_ACCOUNT_ID}/campaigns"
+TRANSIENT_HTTP = {429, 500, 502, 503, 504}
+META_RATE_LIMIT_CODES = {4, 17, 32, 613, 80004}
+
+def request_with_retry(session: requests.Session, url: str, params: dict | None, timeout: int, max_retries: int) -> dict:
+    for attempt in range(1, max_retries + 1):
+        try:
+            resp = session.get(url, params=params, timeout=timeout)
+            payload = resp.json() if resp.content else {}
+
+            if resp.ok:
+                return payload
+
+            error_code = payload.get("error", {}).get("code")
+            if resp.status_code in TRANSIENT_HTTP or error_code in META_RATE_LIMIT_CODES:
+                wait = min(2 ** attempt, 60)
+                logging.warning(f"Transient API/rate-limit error (status={resp.status_code}, code={error_code}). Retrying in {wait}s ({attempt}/{max_retries})...")
+                time.sleep(wait)
+                continue
+
+            resp.raise_for_status()
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            if attempt == max_retries:
+                raise
+            wait = min(2 ** attempt, 60)
+            logging.warning(f"Network error: {exc}. Retrying in {wait}s ({attempt}/{max_retries})...")
+            time.sleep(wait)
+
+    raise RuntimeError("Exceeded maximum retry attempts against Meta Graph API")
+
+def fetch_all_campaigns() -> list[dict]:
+    cfg = load_config()
+    url = f"https://graph.facebook.com/{cfg.api_version}/{cfg.ad_account_id}/campaigns"
     params = {
-        "fields": "id,name,status,objective",
-        "access_token": META_ACCESS_TOKEN,
+        "fields": "id,name,status,effective_status,objective,updated_time",
+        "limit": 100,
+        "access_token": cfg.access_token,
     }
-    resp = requests.get(url, params=params, timeout=30)
-    resp.raise_for_status()
-    return resp.json()
+
+    campaigns = []
+    with requests.Session() as session:
+        while url:
+            data = request_with_retry(session, url, params, cfg.timeout_seconds, cfg.max_retries)
+            campaigns.extend(data.get("data", []))
+            url = data.get("paging", {}).get("next")
+            params = None  # 'next' URL already includes query parameters
+
+    return campaigns
 
 if __name__ == "__main__":
-    print(fetch_campaigns())
+    try:
+        items = fetch_all_campaigns()
+        summary = {
+            "synced_at_utc": datetime.now(timezone.utc).isoformat(),
+            "campaign_count": len(items),
+            "campaigns": items,
+        }
+        logging.info(f"Sync succeeded: {len(items)} campaigns retrieved.")
+        print(json.dumps(summary, indent=2))
+    except Exception as err:
+        logging.error(f"Sync failed: {err}")
+        sys.exit(1)
