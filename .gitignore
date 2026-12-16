@@ -28,3 +28,5 @@ data/
 meta_sync.log
 __pycache__/
 *.py[cod]
+__pycache__/
+*.py[cod]
