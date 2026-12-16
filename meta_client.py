@@ -1,3 +1,7 @@
+import re as _re
+def _redact(val):
+    return _re.sub(r'(access_token=)[^&"\'\s]+', r'\1***REDACTED***', str(val))
+
 import json
 import logging
 import sys
