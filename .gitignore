@@ -30,3 +30,5 @@ __pycache__/
 *.py[cod]
 __pycache__/
 *.py[cod]
+
+insights_latest.json

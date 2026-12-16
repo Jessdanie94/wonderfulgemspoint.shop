@@ -77,3 +77,34 @@ if __name__ == "__main__":
     except Exception as err:
         logging.error(f"Sync failed: {err}")
         sys.exit(1)
+
+# --- Automated Daily Insights Sync ---
+def _sync_insights():
+    import os, json, urllib.request, urllib.parse
+    token = os.getenv("META_ACCESS_TOKEN")
+    ad_id = os.getenv("META_AD_ACCOUNT_ID")
+    if not token or not ad_id:
+        return
+    params = urllib.parse.urlencode({
+        "level": "campaign",
+        "date_preset": "last_7d",
+        "time_increment": "1",
+        "fields": "campaign_id,campaign_name,spend,impressions,clicks,ctr,cpc,frequency,actions,purchase_roas",
+        "limit": "100",
+        "access_token": token,
+    })
+    url = f"https://graph.facebook.com/v21.0/{ad_id}/insights?{params}"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            data = json.loads(r.read().decode())
+        with open("insights_latest.json", "w") as out:
+            json.dump(data, out, indent=2)
+        rows = data.get("data", [])
+        total_spend = sum(float(x.get("spend", 0)) for x in rows)
+        print(f"[INSIGHTS] Synced {len(rows)} daily campaign rows (7d spend: ${total_spend:.2f})")
+    except Exception as e:
+        err = str(e).replace(token, "***REDACTED***")
+        print(f"[INSIGHTS ERROR] {err}")
+
+if __name__ == "__main__":
+    _sync_insights()
