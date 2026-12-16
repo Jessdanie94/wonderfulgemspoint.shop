@@ -1,3 +1,20 @@
+import sys as _sys, re as _re
+class _RedactStream:
+    def __init__(self, stream):
+        self._s = stream
+    def write(self, data):
+        if isinstance(data, str):
+            data = _re.sub(r"(access_token=|EAA)[A-Za-z0-9_.-]+", r"\1***REDACTED***", data)
+        return self._s.write(data)
+    def flush(self):
+        return self._s.flush()
+    def __getattr__(self, name):
+        return getattr(self._s, name)
+if not isinstance(_sys.stdout, _RedactStream):
+    _sys.stdout = _RedactStream(_sys.stdout)
+if not isinstance(_sys.stderr, _RedactStream):
+    _sys.stderr = _RedactStream(_sys.stderr)
+
 import builtins as _bi, re as _re
 _orig_print = _bi.print
 def print(*args, **kwargs):
