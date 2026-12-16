@@ -1,3 +1,9 @@
+import builtins as _bi, re as _re
+_orig_print = _bi.print
+def print(*args, **kwargs):
+    clean = [_re.sub(r"(access_token=|EAA)[A-Za-z0-9_.-]+", r"\1***REDACTED***", str(a)) for a in args]
+    _orig_print(*clean, **kwargs)
+
 import re as _re
 def _redact(val):
     return _re.sub(r'(access_token=)[^&"\'\s]+', r'\1***REDACTED***', str(val))
