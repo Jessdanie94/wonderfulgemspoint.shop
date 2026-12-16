@@ -81,6 +81,10 @@ if __name__ == "__main__":
 # --- Automated Daily Insights Sync ---
 def _sync_insights():
     import os, json, urllib.request, urllib.parse
+    for line in open(os.path.expanduser("~/meta-project/.env")):
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.strip().split("=", 1)
+            os.environ.setdefault(k, v.strip("\"\x27"))
     token = os.getenv("META_ACCESS_TOKEN")
     ad_id = os.getenv("META_AD_ACCOUNT_ID")
     if not token or not ad_id:
