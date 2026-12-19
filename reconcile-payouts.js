@@ -7,8 +7,11 @@
  * - Performs NO API calls, NO card charges, NO payout requests, and NO file writes.
  */
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const LEDGER_PATH = process.env.LEDGER_PATH || path.join(__dirname, '2026_cra_ledger.csv');
 const PAYOUT_THRESHOLD = 100.00;
@@ -57,28 +60,36 @@ function reconcile() {
   const headers = parseCSVLine(lines[0]).map((h) => h.toLowerCase());
   const idx = {
     date: headers.indexOf('date'),
-    source: headers.indexOf('source'),
-    category: headers.indexOf('category'),
+    source: headers.findIndex((h) => h === 'source' || h === 'vendor_or_customer'),
+    category: headers.findIndex((h) => h === 'category' || h === 'cra_category'),
     amount: headers.findIndex((h) => h.includes('amount') || h.includes('gross') || h.includes('total') || h.includes('net')),
-    status: headers.indexOf('status'),
+    status: headers.findIndex((h) => h === 'status' || h === 'type'),
     reference: headers.findIndex((h) => h.includes('reference') || h.includes('order')),
   };
 
   let grossTotal = 0;
   let feeTotal = 0;
   const bySource = {};
+  const byStatus = {};
 
   for (let i = 1; i < lines.length; i++) {
     const cols = parseCSVLine(lines[i]);
     const source = idx.source >= 0 ? (cols[idx.source] || 'Unknown') : 'Unknown';
     const category = idx.category >= 0 ? (cols[idx.category] || 'Uncategorized') : 'Uncategorized';
     const amount = idx.amount >= 0 ? toNumber(cols[idx.amount]) : 0;
+    const status = idx.status >= 0 ? (cols[idx.status] || 'Unknown') : 'Unknown';
 
     if (!bySource[source]) {
       bySource[source] = { count: 0, net: 0 };
     }
     bySource[source].count += 1;
     bySource[source].net += amount;
+
+    if (!byStatus[status]) {
+      byStatus[status] = { count: 0, net: 0 };
+    }
+    byStatus[status].count += 1;
+    byStatus[status].net += amount;
 
     if (amount >= 0) {
       grossTotal += amount;
@@ -100,6 +111,11 @@ function reconcile() {
   console.log('--- Breakdown by Source ---');
   for (const [source, data] of Object.entries(bySource)) {
     console.log(`- ${source}: ${data.count} rows | Net: $${data.net.toFixed(2)}`);
+  }
+  console.log('');
+  console.log('--- Breakdown by Status / Type ---');
+  for (const [status, data] of Object.entries(byStatus)) {
+    console.log(`- ${status}: ${data.count} rows | Net: $${data.net.toFixed(2)}`);
   }
   console.log('');
   console.log('--- Sellvia $100.00 Threshold Check (Ledger Estimate) ---');
