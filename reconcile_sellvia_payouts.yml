@@ -1,18 +1,12 @@
+cat << 'EOF' > ~/meta-project/reconcile_sellvia_payouts.yml
 name: Reconcile Sellvia Payouts
 
 on:
-  schedule:
-    # Runs daily at 08:00 UTC (02:00 CST)
-    - cron: '0 8 * * *'
   workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   reconcile:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,21 +14,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          elif [ -f package.json ]; then
-            npm install
-          fi
-
-      - name: Run read-only payout reconciliation
+      - name: Run read-only ledger reconciliation
         env:
-          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
-          SELLVIA_API_KEY: ${{ secrets.SELLVIA_API_KEY }}
-          SHOPIFY_ACCESS_TOKEN: ${{ secrets.SHOPIFY_ACCESS_TOKEN }}
-          SHOPIFY_SHOP_DOMAIN: ${{ secrets.SHOPIFY_SHOP_DOMAIN }}
+          LEDGER_PATH: 2026_cra_ledger.csv
         run: node scripts/reconcile-payouts.js
+EOF
