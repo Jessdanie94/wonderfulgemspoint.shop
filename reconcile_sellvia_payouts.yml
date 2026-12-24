@@ -1,4 +1,4 @@
-cat << 'EOF' > ~/meta-project/reconcile_sellvia_payouts.yml
+reconcile_sellvia_payouts.yml
 name: Reconcile Sellvia Payouts
 
 on:
