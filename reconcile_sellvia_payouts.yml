@@ -1,4 +1,4 @@
-reconcile_sellvia_payouts.yml
+
 name: Reconcile Sellvia Payouts
 
 on:
@@ -20,4 +20,3 @@ jobs:
         env:
           LEDGER_PATH: 2026_cra_ledger.csv
         run: node scripts/reconcile-payouts.js
-EOF
