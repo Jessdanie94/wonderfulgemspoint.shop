@@ -1,0 +1,25 @@
+name: Reconcile Sellvia Payouts
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Runs daily at 9:00 AM CST (Saskatchewan, UTC-6 year-round)
+    - cron: "0 15 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run read-only reconciliation
+        run: node reconciliationPayout.js
